@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telio — Real-Time Sales Copilot — Saurabh Sharma</title>
+<meta name="description" content="Telio: an AI copilot that listens to live sales calls and coaches the agent while the customer is still on the line. Built by Saurabh Sharma, ML/AI Engineer at JustDial.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f6f7fa;
+  --card:#ffffff;
+  --ink:#131a2b;
+  --ink-2:#42506b;
+  --mut:#6e7d97;
+  --line:#dee3ec;
+  --live:#2450c8;        /* live-assist blue */
+  --live-soft:#e5ebfa;
+  --flag:#b3711d;        /* off-script amber */
+  --flag-soft:#f6ecdc;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --disp:"Space Grotesk",var(--sans);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#0d1119;
+    --card:#141b28;
+    --ink:#e8ecf4;
+    --ink-2:#a9b5cb;
+    --mut:#7d8ba5;
+    --line:#25304a;
+    --live:#6f97ff;
+    --live-soft:#16223d;
+    --flag:#d69a48;
+    --flag-soft:#2b2013;
+  }
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+body{
+  background:var(--paper);color:var(--ink);
+  font-family:var(--sans);font-size:16.5px;line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--live);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible,button:focus-visible{outline:2px solid var(--live);outline-offset:3px;border-radius:2px}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+.eyebrow{
+  font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;
+  color:var(--live);text-transform:uppercase;
+}
+h1,h2,h3{font-family:var(--disp);line-height:1.15}
+h2{font-size:clamp(1.5rem,3.5vw,2rem);margin-bottom:.5rem}
+section{padding:64px 0}
+.section-head{margin-bottom:28px}
+.section-head p.lede{color:var(--ink-2);max-width:640px}
+
+/* ── hero ─────────────────────────────────────────── */
+header.hero{padding:72px 0 40px;border-bottom:1px solid var(--line)}
+.hero h1{font-size:clamp(2.1rem,6vw,3.4rem);font-weight:700;letter-spacing:-.02em;margin:14px 0 18px}
+.hero .value{font-size:clamp(1.02rem,2.2vw,1.22rem);color:var(--ink-2);max-width:680px}
+.meta-row{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:26px;font-size:.86rem;color:var(--mut)}
+.meta-row b{color:var(--ink);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chip{
+  font-family:var(--mono);font-size:.72rem;padding:5px 11px;border-radius:99px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink-2);white-space:nowrap;
+}
+.wave-box{margin-top:40px;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.wave-box svg{display:block;width:100%;height:auto}
+.wave-caption{
+  font-family:var(--mono);font-size:.7rem;color:var(--mut);
+  padding:10px 14px;border-top:1px dashed var(--line);
+  display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+@keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--live);animation:pulse 2s infinite;vertical-align:1px;margin-right:6px}
+
+/* ── challenge ────────────────────────────────────── */
+.versus{
+  display:grid;grid-template-columns:1fr;gap:14px;margin:30px 0;
+}
+.versus .v-card{
+  border:1px solid var(--line);border-radius:12px;background:var(--card);padding:22px;
+}
+.v-card .big{font-family:var(--disp);font-size:clamp(1.7rem,4vw,2.4rem);font-weight:700}
+.v-card .big.blue{color:var(--live)}
+.v-card .big.amber{color:var(--flag)}
+.v-card .small{color:var(--mut);font-size:.86rem;margin-top:4px}
+.hard-list{list-style:none;margin-top:8px}
+.hard-list li{
+  padding:14px 0 14px 30px;border-bottom:1px dashed var(--line);position:relative;color:var(--ink-2);
+}
+.hard-list li::before{
+  content:"✕";position:absolute;left:2px;top:14px;color:var(--flag);
+  font-family:var(--mono);font-size:.85rem;
+}
+.hard-list li b{color:var(--ink);font-weight:600}
+
+/* ── pipeline / approach ──────────────────────────── */
+.stage{
+  display:grid;grid-template-columns:56px 1fr;gap:16px;
+  padding:22px 0;border-bottom:1px solid var(--line);
+}
+.stage:last-of-type{border-bottom:none}
+.stage .n{
+  font-family:var(--mono);font-size:.8rem;color:var(--live);
+  border:1px solid var(--line);background:var(--card);border-radius:8px;
+  width:44px;height:44px;display:flex;align-items:center;justify-content:center;
+}
+.stage h3{font-size:1.05rem;margin-bottom:4px}
+.stage p{color:var(--ink-2);font-size:.95rem}
+.diagram{
+  margin:36px 0 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);
+  overflow-x:auto;
+}
+.diagram svg{display:block;min-width:640px;width:100%;height:auto}
+.diagram-cap{font-family:var(--mono);font-size:.7rem;color:var(--mut);padding:10px 14px;border-top:1px dashed var(--line)}
+
+/* ── solution cards ───────────────────────────────── */
+.cards{display:grid;grid-template-columns:1fr;gap:14px;margin-top:26px}
+.card{
+  border:1px solid var(--line);border-radius:12px;background:var(--card);padding:22px;
+}
+.card h3{font-size:1rem;margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h3 .tag{font-family:var(--mono);font-size:.62rem;color:var(--live);border:1px solid var(--line);padding:2px 7px;border-radius:99px;font-weight:400}
+.card p{color:var(--ink-2);font-size:.92rem}
+
+/* ── impact ───────────────────────────────────────── */
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:26px}
+.metric{
+  border:1px solid var(--line);border-radius:12px;background:var(--card);padding:22px;
+}
+.metric .num{font-family:var(--disp);font-size:clamp(1.6rem,4vw,2.2rem);font-weight:700;color:var(--live)}
+.metric .lbl{color:var(--ink-2);font-size:.88rem;margin-top:6px}
+
+/* ── learnings ────────────────────────────────────── */
+.learn{list-style:none;counter-reset:learn;margin-top:10px}
+.learn li{
+  counter-increment:learn;padding:18px 0 18px 46px;border-bottom:1px dashed var(--line);
+  position:relative;color:var(--ink-2);
+}
+.learn li::before{
+  content:counter(learn,decimal-leading-zero);
+  position:absolute;left:0;top:18px;font-family:var(--mono);font-size:.78rem;color:var(--live);
+}
+.learn li b{color:var(--ink);font-weight:600}
+
+/* ── footer ───────────────────────────────────────── */
+footer{border-top:1px solid var(--line);padding:44px 0 60px;color:var(--mut);font-size:.88rem}
+footer .cols{display:flex;flex-wrap:wrap;gap:18px 40px;justify-content:space-between}
+footer h4{font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin-bottom:8px;font-weight:500}
+
+@media (min-width:641px){
+  .versus{grid-template-columns:1fr 1fr}
+  .cards{grid-template-columns:1fr 1fr}
+  .metrics{grid-template-columns:repeat(4,1fr)}
+  section{padding:80px 0}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Live pilot · JustDial · 2026</span>
+    <h1>Telio — Real-Time Sales Copilot</h1>
+    <p class="value">An AI copilot that listens to <b>both sides of a live sales call</b> and coaches the agent while the customer is still on the line — next best action, business insights about the customer, and a live check on whether the pitch is on script.</p>
+    <div class="meta-row">
+      <span>Role &nbsp;<b>ML/AI Engineer, JustDial</b></span>
+      <span>Timeline &nbsp;<b>2026</b></span>
+      <span>Status &nbsp;<b>Live pilot</b></span>
+    </div>
+    <div class="chips" aria-label="Tech stack">
+      <span class="chip">Node / TypeScript</span><span class="chip">React</span>
+      <span class="chip">Python / FastAPI</span><span class="chip">WebSockets</span>
+      <span class="chip">Streaming ASR</span><span class="chip">LLM agents</span>
+      <span class="chip">Redis</span>
+    </div>
+
+    <figure class="wave-box" aria-label="Two live audio channels becoming a coaching suggestion">
+      <svg viewBox="0 0 960 190" role="img" aria-hidden="true">
+        <!-- two channel waveforms -->
+        <g font-family="ui-monospace,monospace" font-size="11" fill="var(--mut)">
+          <text x="30" y="52">AGENT</text>
+          <text x="30" y="132">CUSTOMER</text>
+        </g>
+        <g stroke-linecap="round" stroke-width="5">
+          <line x1="100" y1="38" x2="100" y2="58" stroke="var(--live)" opacity=".5"/>
+          <line x1="116" y1="30" x2="116" y2="66" stroke="var(--live)" opacity=".8"/>
+          <line x1="132" y1="40" x2="132" y2="56" stroke="var(--live)" opacity=".45"/>
+          <line x1="148" y1="26" x2="148" y2="70" stroke="var(--live)"/>
+          <line x1="164" y1="36" x2="164" y2="60" stroke="var(--live)" opacity=".6"/>
+          <line x1="180" y1="32" x2="180" y2="64" stroke="var(--live)" opacity=".75"/>
+          <line x1="196" y1="42" x2="196" y2="54" stroke="var(--live)" opacity=".4"/>
+        </g>
+        <g stroke-linecap="round" stroke-width="5">
+          <line x1="100" y1="122" x2="100" y2="134" stroke="var(--flag)" opacity=".4"/>
+          <line x1="116" y1="112" x2="116" y2="144" stroke="var(--flag)" opacity=".7"/>
+          <line x1="132" y1="106" x2="132" y2="150" stroke="var(--flag)"/>
+          <line x1="148" y1="118" x2="148" y2="138" stroke="var(--flag)" opacity=".5"/>
+          <line x1="164" y1="110" x2="164" y2="146" stroke="var(--flag)" opacity=".8"/>
+          <line x1="180" y1="120" x2="180" y2="136" stroke="var(--flag)" opacity=".45"/>
+          <line x1="196" y1="114" x2="196" y2="142" stroke="var(--flag)" opacity=".65"/>
+        </g>
+        <!-- arrow -->
+        <path d="M235 95 h55 m0 0 l-12 -8 m12 8 l-12 8" fill="none" stroke="var(--mut)" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- suggestion card -->
+        <g>
+          <rect x="320" y="30" width="360" height="130" rx="10" fill="none" stroke="var(--live)" stroke-width="2"/>
+          <g font-family="ui-monospace,monospace" font-size="12.5">
+            <text x="338" y="58" fill="var(--live)">▸ NEXT BEST ACTION</text>
+            <text x="338" y="84" fill="var(--ink-2)">Customer price pe atka hai — pehle</text>
+            <text x="338" y="104" fill="var(--ink-2)">category demand batao, phir plan pitch karo</text>
+            <text x="338" y="138" fill="var(--mut)" font-size="11">why: objection detected · stage: pricing</text>
+          </g>
+        </g>
+        <!-- arrow -->
+        <path d="M710 95 h48 m0 0 l-12 -8 m12 8 l-12 8" fill="none" stroke="var(--mut)" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- script tracker -->
+        <g>
+          <rect x="790" y="35" width="140" height="120" rx="10" fill="none" stroke="var(--line)" stroke-width="2"/>
+          <g font-family="ui-monospace,monospace" font-size="12" fill="var(--ink-2)">
+            <text x="806" y="63">Opening</text><text x="902" y="63" fill="var(--live)">✓</text>
+            <text x="806" y="87">Discovery</text><text x="902" y="87" fill="var(--live)">✓</text>
+            <text x="806" y="111">Pitch</text><text x="902" y="111" fill="var(--flag)">!</text>
+            <text x="806" y="139" fill="var(--live)" font-weight="bold">on script</text>
+          </g>
+        </g>
+      </svg>
+      <figcaption class="wave-caption">
+        <span>live audio → transcript → coaching, mid-call</span>
+        <span>suggestion text above is illustrative</span>
+      </figcaption>
+    </figure>
+  </div>
+</header>
+
+<main>
+<section id="challenge">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">The challenge</span>
+      <h2>Coaching that arrives after the call is coaching that arrives too late</h2>
+      <p class="lede">Post-call QA (like my call-audit system) tells an agent what went wrong <em>yesterday</em>. But a sales call is won or lost in the moment — when the customer raises a price objection, the agent has seconds to respond with the right fact. Telio moves the coaching into the call itself.</p>
+    </div>
+    <div class="versus">
+      <div class="v-card">
+        <div class="big blue">seconds</div>
+        <div class="small">the window an agent has to counter an objection — while the customer is still listening</div>
+      </div>
+      <div class="v-card">
+        <div class="big amber">days</div>
+        <div class="small">how late traditional post-call audit feedback lands — long after the deal is decided</div>
+      </div>
+    </div>
+    <ul class="hard-list">
+      <li><b>Hinglish, two speakers, streaming.</b> Live code-mixed Hindi-English audio must become usable text in real time — with the agent and customer kept on separate channels so the system knows who said what.</li>
+      <li><b>A late suggestion is a worthless suggestion.</b> The latency budget spans streaming ASR → LLM reasoning → UI push. Every stage must fire on the customer's turn, not on a polling clock.</li>
+      <li><b>Silence breaks naive designs.</b> When the customer goes quiet, a turn-triggered copilot goes dead exactly when the agent is monologuing off script and needs it most.</li>
+      <li><b>Concurrency multiplies everything.</b> Every call is <em>two</em> parallel ASR streams — a floor of concurrent calls hits vendor quotas twice as fast as the call count suggests.</li>
+      <li><b>Insights must be for the agent's ear.</b> Business intelligence about the customer has to arrive as internal guidance the agent can act on — not lines to read out loud.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="approach">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">The approach</span>
+      <h2>An event-driven pipeline that thinks between turns</h2>
+      <p class="lede">Three services: a backend that ingests audio and runs the AI pipeline, a live dashboard, and a call simulator that replays real recordings as live calls for testing. The pipeline is triggered by conversation events, not timers.</p>
+    </div>
+
+    <div class="stage">
+      <div class="n">01</div>
+      <div><h3>Dual-channel audio ingest</h3>
+      <p>Each live call streams the agent and the customer as two separate WebSocket audio channels into the backend, which lazily creates a call session on first contact and tracks its lifecycle end to end.</p></div>
+    </div>
+    <div class="stage">
+      <div class="n">02</div>
+      <div><h3>Streaming ASR with a resilient key pool</h3>
+      <p>Per-channel streaming speech-to-text translates Hinglish audio into English text as it's spoken. API keys are drawn from a round-robin pool that spreads concurrent streams across keys and automatically retires exhausted ones — so one dead key never stalls the floor.</p></div>
+    </div>
+    <div class="stage">
+      <div class="n">03</div>
+      <div><h3>One-shot business-intelligence enrichment</h3>
+      <p>At call start, the session fetches the customer's business and competitor metrics once from an internal API, normalizes the payload, and compresses it into a dossier — search demand, competitor density, gaps in the customer's own listing — that the LLM can reason over.</p></div>
+    </div>
+    <div class="stage">
+      <div class="n">04</div>
+      <div><h3>Turn-based LLM coaching</h3>
+      <p>A main agent fires on each customer utterance, producing a next-best-action with its reasoning and a verified proof point from the dossier. If the customer goes silent, a 15-second idle fallback re-runs the agent on the agent-side transcript — the panel never goes dead.</p></div>
+    </div>
+    <div class="stage">
+      <div class="n">05</div>
+      <div><h3>Live dashboard + embeddable assist panel</h3>
+      <p>Suggestions, key insights, and a script-adherence tracker are pushed over WebSocket to a React dashboard — and to a stripped-down iframe embed that drops the same three panels into the dialer application the agents already use.</p></div>
+    </div>
+
+    <figure class="diagram">
+      <svg viewBox="0 0 900 320" role="img" aria-label="Architecture diagram of the Telio real-time coaching pipeline">
+        <defs>
+          <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0 0 L8 4 L0 8 z" fill="var(--mut)"/>
+          </marker>
+          <marker id="arrb" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0 0 L8 4 L0 8 z" fill="var(--live)"/>
+          </marker>
+        </defs>
+        <g font-family="ui-monospace,monospace" font-size="12.5" fill="var(--ink)">
+          <!-- call audio -->
+          <rect x="20" y="100" width="140" height="70" rx="9" fill="none" stroke="var(--line)" stroke-width="2"/>
+          <text x="90" y="128" text-anchor="middle">live call</text>
+          <text x="90" y="146" text-anchor="middle">2 audio channels</text>
+          <!-- ASR -->
+          <rect x="215" y="100" width="150" height="70" rx="9" fill="none" stroke="var(--line)" stroke-width="2"/>
+          <text x="290" y="128" text-anchor="middle">streaming ASR</text>
+          <text x="290" y="146" text-anchor="middle">× 2 (key pool)</text>
+          <!-- orchestrator -->
+          <rect x="420" y="100" width="170" height="70" rx="9" fill="none" stroke="var(--live)" stroke-width="2"/>
+          <text x="505" y="128" text-anchor="middle">agent</text>
+          <text x="505" y="146" text-anchor="middle">orchestrator + LLM</text>
+          <!-- dashboard -->
+          <rect x="650" y="100" width="230" height="70" rx="9" fill="none" stroke="var(--line)" stroke-width="2"/>
+          <text x="765" y="122" text-anchor="middle">live dashboard</text>
+          <text x="765" y="140" text-anchor="middle">+ iframe embed:</text>
+          <text x="765" y="158" text-anchor="middle">assist · insights · script</text>
+          <!-- main flow arrows -->
+          <line x1="160" y1="135" x2="207" y2="135" stroke="var(--mut)" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="365" y1="135" x2="412" y2="135" stroke="var(--mut)" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="590" y1="135" x2="642" y2="135" stroke="var(--mut)" stroke-width="2" marker-end="url(#arr)"/>
+          <!-- insights API feeding in -->
+          <rect x="420" y="20" width="170" height="48" rx="9" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 4"/>
+          <text x="505" y="40" text-anchor="middle">business metrics API</text>
+          <text x="505" y="58" text-anchor="middle">(fetched once/call)</text>
+          <line x1="505" y1="68" x2="505" y2="92" stroke="var(--mut)" stroke-width="2" marker-end="url(#arr)"/>
+          <!-- idle fallback loop -->
+          <path d="M505 170 C 505 235, 560 235, 560 178" fill="none" stroke="var(--live)" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrb)"/>
+          <text x="505" y="262" text-anchor="middle" fill="var(--live)">idle fallback: customer silent 15s →</text>
+          <text x="505" y="280" text-anchor="middle" fill="var(--live)">re-coach from agent-side transcript</text>
+          <!-- key rotation note -->
+          <path d="M290 170 C 290 220, 240 220, 240 178" fill="none" stroke="var(--flag)" stroke-width="1.8" stroke-dasharray="5 4"/>
+          <text x="255" y="245" text-anchor="middle" fill="var(--flag)">key exhausted →</text>
+          <text x="255" y="263" text-anchor="middle" fill="var(--flag)">rotate, retire, continue</text>
+        </g>
+      </svg>
+      <figcaption class="diagram-cap">the dashed loops keep the copilot alive through silence and vendor-quota failures</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">The solution</span>
+      <h2>What the agent actually sees</h2>
+      <p class="lede">Three live panels, updated as the conversation moves — inside the dashboard and embeddable in the dialer app the agents already work in.</p>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <h3>Live Assist <span class="tag">per customer turn</span></h3>
+        <p>A next-best-action suggestion generated on every customer utterance — with its reasoning shown in small print and a verified number from the customer's own business data as a proof point. Guardrails strip unusable proof points (nulls, bare numbers) before they reach the screen.</p>
+      </div>
+      <div class="card">
+        <h3>Key Insights <span class="tag">business intelligence</span></h3>
+        <p>The 3–4 most important facts about this customer's market, phrased in simple Hinglish as internal guidance for the agent — "customer ko photo upload karwana chahiye, profile views badhenge" — never as lines to read aloud, and never exposing internal scores.</p>
+      </div>
+      <div class="card">
+        <h3>Script Adherence <span class="tag">live tracker</span></h3>
+        <p>A stage-by-stage view of whether the agent is following the sales script — which stages are covered, which were skipped, and where the conversation currently is — updated live from the agent-side transcript.</p>
+      </div>
+      <div class="card">
+        <h3>Resilient ASR key pool <span class="tag">concurrency</span></h3>
+        <p>Round-robin distribution of streaming-ASR keys across concurrent calls, with automatic retirement of credit-exhausted keys persisted across restarts — built so a full floor of simultaneous calls (two streams each) degrades gracefully instead of failing loudly.</p>
+      </div>
+      <div class="card">
+        <h3>Idle fallback <span class="tag">silence handling</span></h3>
+        <p>A self-resetting 15-second timer that re-engages the coaching agent when the customer stops talking — passing an avoid-list of prior suggestions so the panel offers something new instead of repeating itself.</p>
+      </div>
+      <div class="card">
+        <h3>Call simulator <span class="tag">test harness</span></h3>
+        <p>A FastAPI service that replays real recorded calls as live dual-channel streams — with one-click presets — so the whole real-time pipeline can be exercised, demoed and load-tested without a single live customer on the line.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="impact">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Impact</span>
+      <h2>Where it stands</h2>
+    </div>
+    <div class="metrics">
+      <div class="metric">
+        <div class="num">~1,500</div>
+        <div class="lbl">minutes of live call audio transcribed per day in the pilot</div>
+      </div>
+      <div class="metric">
+        <div class="num">2×</div>
+        <div class="lbl">parallel ASR streams per call — both sides of the conversation heard separately</div>
+      </div>
+      <div class="metric">
+        <div class="num">20</div>
+        <div class="lbl">concurrent live calls the pipeline is hardened for</div>
+      </div>
+      <div class="metric">
+        <div class="num">15s</div>
+        <div class="lbl">maximum silence before the copilot proactively re-engages</div>
+      </div>
+    </div>
+    <!-- TODO: metric — conversion-rate / renewal impact once the pilot has measured numbers -->
+  </div>
+</section>
+
+<section id="learnings">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Learnings</span>
+      <h2>What building a real-time copilot taught me</h2>
+    </div>
+    <ol class="learn">
+      <li><b>Real-time inverts LLM product design.</b> A continuously-updating agent sounds smarter but arrives late and repeats itself; firing once per customer turn — with the turn as the unit of thought — made suggestions both faster and more relevant.</li>
+      <li><b>Silence is a state, not an absence.</b> The copilot's worst failure mode wasn't a wrong suggestion — it was going quiet during customer silence, exactly when the agent was improvising. Designing an explicit idle state fixed what better prompts never could.</li>
+      <li><b>Classify vendor errors precisely.</b> An over-broad "credits exhausted" matcher was retiring healthy API keys on unrelated quota errors. In a key-pool design, one sloppy regex silently shrinks your capacity.</li>
+      <li><b>Write for the agent's ear, not the customer's.</b> The same insight fails as a script line ("humare paas 30,000 searches hain") and lands as internal guidance ("customer ko batao is category mein demand high hai"). Phrasing is a product feature.</li>
+      <li><b>Validate identifiers at every boundary.</b> A look-alike ID passed verbatim into an upstream API caused expensive scans on someone else's system. IDs that flow across services need format checks at the edge, not trust.</li>
+    </ol>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <h4>About</h4>
+        <p>Built and operated by <b>Saurabh Sharma</b>, ML/AI Engineer at JustDial.<br>All volumes shown are approximate; internal details omitted.</p>
+      </div>
+      <div>
+        <h4>More</h4>
+        <p><a href="https://github.com/saurabhjdx1">All projects — github.com/saurabhjdx1</a><br>
+        <a href="https://showcase-call-ai-audit.vercel.app">Related: Call AI Audit System</a><br>
+        <a href="https://github.com/saurabhjdx1/showcase-telio-live-assist">Source of this page</a></p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
